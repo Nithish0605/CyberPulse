@@ -1,0 +1,12 @@
+venv/
+.venv/
+__pycache__/
+*.pyc
+dataset/
+processed_data/
+saved_models/*.pkl
+frontend/node_modules/
+frontend/dist/
+.env
+.env.*
+.ipynb_checkpoints/

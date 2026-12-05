@@ -1,0 +1,21 @@
+{
+    "project": "CyberPulse",
+    "dataset": "CIC-IDS2017",
+    "total_records": 2520798,
+    "normal_records": 2095057,
+    "suspicious_records": 425741,
+    "models_compared": 3,
+    "best_model": "XGBoost",
+    "accuracy": 0.9987702316724849,
+    "precision": 0.9967074317968015,
+    "recall": 0.9960047003525264,
+    "f1_score": 0.9963559421652757,
+    "evaluation": "Initial random-split benchmark",
+    "monitoring": "Recorded dataset replay",
+    "frameworks": [
+        "FastAPI",
+        "React",
+        "Scikit-learn",
+        "XGBoost"
+    ]
+}

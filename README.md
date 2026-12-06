@@ -183,3 +183,30 @@ B.Tech – Artificial Intelligence and Machine Learning
 
 This project is developed for educational,
 research, and defensive cybersecurity purposes.
+
+
+## Application Showcase
+
+### CyberPulse 3.0 — Premium Edition
+
+A premium white, indigo and violet interface with
+interactive security analytics and machine learning
+visualizations.
+
+### Dashboard Overview
+![Overview](screenshots/overview.png)
+
+### Traffic Monitor
+![Traffic Monitor](screenshots/traffic-monitor.png)
+
+### Security Analytics
+![Security Analytics](screenshots/security-analytics.png)
+
+### Machine Learning Models
+![ML Models](screenshots/ml-models.png)
+
+### Evaluation Reports
+![Reports](screenshots/reports.png)
+
+### System Status
+![System Status](screenshots/system-status.png)

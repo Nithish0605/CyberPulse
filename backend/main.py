@@ -3,29 +3,42 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from pathlib import Path
+from functools import lru_cache
 import pandas as pd
+import json
+import os
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 MODEL_DIR = BASE_DIR / "saved_models"
 REPORT_DIR = BASE_DIR / "reports"
 DATA_PATH = BASE_DIR / "processed_data" / "cleaned_data.csv"
+DEPLOYMENT_DATA = BASE_DIR / "backend" / "data" / "dashboard_data.json"
 
 app = FastAPI(
     title="CyberPulse API",
     description="AI-Powered Network Security Analytics",
-    version="1.0.0"
+    version="3.0.0"
 )
+
+origins = [
+    "http://localhost:5173",
+    "http://127.0.0.1:5173"
+]
+
+frontend_url = os.getenv("FRONTEND_URL")
+
+if frontend_url:
+    origins.append(frontend_url.rstrip("/"))
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "http://localhost:5173",
-        "http://127.0.0.1:5173"
-    ],
+    allow_origins=origins,
     allow_credentials=False,
     allow_methods=["GET"],
     allow_headers=["*"]
 )
+
+REPORT_DIR.mkdir(parents=True, exist_ok=True)
 
 app.mount(
     "/reports",
@@ -33,16 +46,33 @@ app.mount(
     name="reports"
 )
 
+
+@lru_cache(maxsize=1)
+def load_deployment_data():
+
+    if not DEPLOYMENT_DATA.exists():
+        raise HTTPException(
+            status_code=404,
+            detail="Deployment data not found"
+        )
+
+    with open(DEPLOYMENT_DATA, encoding="utf-8") as file:
+        return json.load(file)
+
+
 @app.get("/")
 def home():
+
     return {
         "project": "CyberPulse",
         "status": "Online",
-        "version": "1.0.0"
+        "version": "3.0.0"
     }
+
 
 @app.get("/api/health")
 def health():
+
     return {
         "backend": "Running",
         "xgboost": (
@@ -50,17 +80,21 @@ def health():
         ).exists(),
         "isolation_forest": (
             MODEL_DIR / "isolation_forest.pkl"
-        ).exists()
+        ).exists(),
+        "deployment_data": DEPLOYMENT_DATA.exists(),
+        "mode": (
+            "Local Dataset"
+            if DATA_PATH.exists()
+            else "Cloud Demo"
+        )
     }
+
 
 @app.get("/api/statistics")
 def statistics():
 
     if not DATA_PATH.exists():
-        raise HTTPException(
-            status_code=404,
-            detail="Dataset not found"
-        )
+        return load_deployment_data()["statistics"]
 
     normal = 0
     suspicious = 0
@@ -87,6 +121,7 @@ def statistics():
         ) if total else 0
     }
 
+
 @app.get("/api/model-performance")
 def model_performance():
 
@@ -105,6 +140,7 @@ def model_performance():
         "evaluation": "Initial random-split benchmark"
     }
 
+
 @app.get("/api/reports")
 def reports():
 
@@ -119,10 +155,15 @@ def reports():
             for file in files
         ]
     }
-from functools import lru_cache
+
 
 @lru_cache(maxsize=1)
 def recorded_traffic_summary():
+
+    if not DATA_PATH.exists():
+        return load_deployment_data()[
+            "traffic_monitor"
+        ]["batches"]
 
     batches = []
 
@@ -142,8 +183,10 @@ def recorded_traffic_summary():
 
     return batches
 
+
 @app.get("/api/traffic-monitor")
 def traffic_monitor():
+
     return {
         "mode": "Recorded dataset replay",
         "batches": recorded_traffic_summary()

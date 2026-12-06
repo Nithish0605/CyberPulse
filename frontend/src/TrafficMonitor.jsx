@@ -1,11 +1,16 @@
 
 import { useEffect, useState } from "react";
 import axios from "axios";
+
 import {
   Activity,
   Play,
   Pause,
-  RotateCcw
+  RotateCcw,
+  Database,
+  ShieldCheck,
+  ShieldAlert,
+  Layers3
 } from "lucide-react";
 
 import {
@@ -20,37 +25,43 @@ import {
 } from "recharts";
 
 export default function TrafficMonitor() {
-
   const [batches, setBatches] = useState([]);
   const [position, setPosition] = useState(0);
   const [running, setRunning] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
   useEffect(() => {
-    axios.get(
-      "http://127.0.0.1:8000/api/traffic-monitor"
-    )
-    .then(response => {
-      setBatches(response.data.batches);
-    })
-    .catch(() => {
-      setError("Unable to load recorded traffic.");
-    });
+    axios
+      .get("http://127.0.0.1:8000/api/traffic-monitor")
+      .then((response) => {
+        setBatches(response.data.batches);
+      })
+      .catch(() => {
+        setError("Unable to load recorded traffic.");
+      })
+      .finally(() => {
+        setLoading(false);
+      });
   }, []);
 
   useEffect(() => {
-
     if (!running || batches.length === 0) return;
 
     const timer = setInterval(() => {
-      setPosition(previous =>
+      setPosition((previous) =>
         Math.min(previous + 1, batches.length)
       );
     }, 1500);
 
     return () => clearInterval(timer);
-
   }, [running, batches.length]);
+
+  useEffect(() => {
+    if (batches.length > 0 && position >= batches.length) {
+      setRunning(false);
+    }
+  }, [position, batches.length]);
 
   const history = batches.slice(0, position);
 
@@ -62,127 +73,338 @@ export default function TrafficMonitor() {
     (sum, item) => sum + item.suspicious, 0
   );
 
-  const completed = position >= batches.length;
+  const total = normal + suspicious;
+
+  const progress = batches.length
+    ? Math.round(position / batches.length * 100)
+    : 0;
+
+  const completed =
+    batches.length > 0 && position >= batches.length;
+
+  const status = loading
+    ? "Loading"
+    : error
+    ? "Unavailable"
+    : completed
+    ? "Completed"
+    : running
+    ? "Replay running"
+    : position === 0
+    ? "Ready to start"
+    : "Paused";
+
+  const cards = [
+    {
+      title: "Processed Records",
+      value: total.toLocaleString(),
+      icon: Database,
+      color: "blue"
+    },
+    {
+      title: "Normal Records",
+      value: normal.toLocaleString(),
+      icon: ShieldCheck,
+      color: "green"
+    },
+    {
+      title: "Suspicious Records",
+      value: suspicious.toLocaleString(),
+      icon: ShieldAlert,
+      color: "red"
+    },
+    {
+      title: "Replay Progress",
+      value: `${progress}%`,
+      icon: Layers3,
+      color: "purple"
+    }
+  ];
 
   return (
     <>
-      <div className="hero">
-        <Activity size={44} />
-        <div>
-          <h2>Traffic Monitoring</h2>
+      <section className="intelligence-card">
+        <div className="orb orb-one" />
+        <div className="orb orb-two" />
+        <div className="orb orb-three" />
+
+        <div className="intelligence-top">
+          <span className="hero-label">
+            <Activity size={18} />
+            TRAFFIC INTELLIGENCE
+          </span>
+
+          <span>{status}</span>
+        </div>
+
+        <div className="intelligence-value">
+          <span className="large-number">
+            {total.toLocaleString()}
+          </span>
+
           <p>
-            Recorded network traffic replay simulation
+            Recorded network flows processed during replay
           </p>
         </div>
-      </div>
 
-      {error && <div className="message">{error}</div>}
+        <div className="hero-bottom">
+          <div>
+            <span>MONITORING MODE</span>
+            <strong>Dataset Replay</strong>
+          </div>
 
-      <div className="monitor-controls">
+          <div>
+            <span>PROCESSED BATCHES</span>
+            <strong>
+              {position} / {batches.length}
+            </strong>
+          </div>
 
-        <button
-          onClick={() => setRunning(true)}
-          disabled={running || completed}
-        >
-          <Play size={17} /> Start Replay
-        </button>
+          <div>
+            <span>DATA SOURCE</span>
+            <strong>CIC-IDS2017</strong>
+          </div>
+        </div>
+      </section>
 
-        <button onClick={() => setRunning(false)}>
-          <Pause size={17} /> Pause
-        </button>
+      {error && (
+        <div className="message">
+          <ShieldAlert size={30} />
+          <p>{error}</p>
+        </div>
+      )}
 
-        <button onClick={() => {
-          setRunning(false);
-          setPosition(0);
-        }}>
-          <RotateCcw size={17} /> Reset
-        </button>
+      <section
+        className="chart-card"
+        style={{ marginTop: "24px" }}
+      >
+        <div className="section-heading">
+          <div>
+            <span className="eyebrow">
+              SIMULATION CONTROLS
+            </span>
+            <h3>Traffic replay workspace</h3>
+          </div>
 
-        <span>
-          {batches.length === 0
-            ? "Loading..."
-            : completed
-            ? "Completed"
-            : running
-            ? "Replay Running"
-            : "Paused"}
-        </span>
+          <Activity size={23} />
+        </div>
 
-      </div>
+        <div className="monitor-controls">
+          <button
+            onClick={() => setRunning(true)}
+            disabled={
+              running ||
+              completed ||
+              loading ||
+              batches.length === 0
+            }
+          >
+            <Play size={17} />
+            Start Replay
+          </button>
+
+          <button
+            onClick={() => setRunning(false)}
+            disabled={!running}
+          >
+            <Pause size={17} />
+            Pause
+          </button>
+
+          <button
+            onClick={() => {
+              setRunning(false);
+              setPosition(0);
+            }}
+            disabled={loading}
+          >
+            <RotateCcw size={17} />
+            Reset
+          </button>
+
+          <span>{status}</span>
+        </div>
+
+        <div className="progress-track">
+          <div
+            className="progress-fill normal-fill"
+            style={{ width: `${progress}%` }}
+          />
+        </div>
+
+        <div className="metric-bottom">
+          <span>Dataset replay completion</span>
+          <strong>{progress}%</strong>
+        </div>
+      </section>
 
       <div className="stats-grid">
-
-        <div className="stat-card blue">
-          <p>Processed Records</p>
-          <h2>{(normal + suspicious).toLocaleString()}</h2>
-        </div>
-
-        <div className="stat-card green">
-          <p>Normal Records</p>
-          <h2>{normal.toLocaleString()}</h2>
-        </div>
-
-        <div className="stat-card red">
-          <p>Suspicious Records</p>
-          <h2>{suspicious.toLocaleString()}</h2>
-        </div>
-
-        <div className="stat-card purple">
-          <p>Replay Progress</p>
-          <h2>
-            {batches.length
-              ? Math.round(position / batches.length * 100)
-              : 0}%
-          </h2>
-        </div>
-
+        {cards.map(
+          ({ title, value, icon: Icon, color }) => (
+            <div
+              className={`stat-card ${color}`}
+              key={title}
+            >
+              <Icon size={26} />
+              <p>{title}</p>
+              <h2>{value}</h2>
+            </div>
+          )
+        )}
       </div>
 
-      <div className="chart-card">
+      <section className="chart-card">
+        <div className="section-heading">
+          <div>
+            <span className="eyebrow">
+              NETWORK ACTIVITY
+            </span>
 
-        <h3>Recorded Network Traffic Replay</h3>
+            <h3>Traffic activity stream</h3>
+          </div>
 
-        <ResponsiveContainer width="100%" height={380}>
+          <Activity size={24} />
+        </div>
 
-          <AreaChart data={history.slice(-20)}>
+        {history.length === 0 ? (
+          <div className="loading-panel">
+            <Activity size={40} />
 
-            <CartesianGrid
-              stroke="#263449"
-              strokeDasharray="3 3"
-            />
+            <h3>
+              {loading
+                ? "Loading recorded traffic"
+                : "Your monitoring workspace is ready"}
+            </h3>
 
-            <XAxis dataKey="batch" stroke="#94a3b8" />
-            <YAxis stroke="#94a3b8" />
-            <Tooltip />
-            <Legend />
+            <p>
+              {error
+                ? "Check the backend connection."
+                : "Start replay to visualize recorded traffic activity."}
+            </p>
+          </div>
+        ) : (
+          <ResponsiveContainer width="100%" height={380}>
+            <AreaChart
+              data={history.slice(-20)}
+              margin={{
+                top: 15,
+                right: 15,
+                left: 0,
+                bottom: 10
+              }}
+            >
+              <defs>
+                <linearGradient
+                  id="normalGradient"
+                  x1="0"
+                  y1="0"
+                  x2="0"
+                  y2="1"
+                >
+                  <stop
+                    offset="0%"
+                    stopColor="#7864d7"
+                    stopOpacity={0.35}
+                  />
 
-            <Area
-              type="monotone"
-              dataKey="normal"
-              name="Normal"
-              stroke="#22c55e"
-              fill="#22c55e"
-              fillOpacity={0.15}
-            />
+                  <stop
+                    offset="100%"
+                    stopColor="#7864d7"
+                    stopOpacity={0.01}
+                  />
+                </linearGradient>
 
-            <Area
-              type="monotone"
-              dataKey="suspicious"
-              name="Suspicious"
-              stroke="#ef4444"
-              fill="#ef4444"
-              fillOpacity={0.15}
-            />
+                <linearGradient
+                  id="suspiciousGradient"
+                  x1="0"
+                  y1="0"
+                  x2="0"
+                  y2="1"
+                >
+                  <stop
+                    offset="0%"
+                    stopColor="#d48b75"
+                    stopOpacity={0.30}
+                  />
 
-          </AreaChart>
+                  <stop
+                    offset="100%"
+                    stopColor="#d48b75"
+                    stopOpacity={0.01}
+                  />
+                </linearGradient>
+              </defs>
 
-        </ResponsiveContainer>
+              <CartesianGrid
+                stroke="#eceaf3"
+                strokeDasharray="4 4"
+                vertical={false}
+              />
 
-        <p>
-          Recorded dataset simulation.
-          No live network capture is performed.
-        </p>
+              <XAxis
+                dataKey="batch"
+                stroke="#9388a8"
+                fontSize={12}
+                axisLine={false}
+                tickLine={false}
+              />
 
+              <YAxis
+                stroke="#9388a8"
+                fontSize={12}
+                axisLine={false}
+                tickLine={false}
+              />
+
+              <Tooltip
+                formatter={(value) =>
+                  Number(value).toLocaleString()
+                }
+                labelFormatter={(label) =>
+                  `Batch ${label}`
+                }
+              />
+
+              <Legend />
+
+              <Area
+                type="monotone"
+                dataKey="normal"
+                name="Normal Traffic"
+                stroke="#7864d7"
+                strokeWidth={3}
+                fill="url(#normalGradient)"
+                animationDuration={500}
+                activeDot={{ r: 5 }}
+              />
+
+              <Area
+                type="monotone"
+                dataKey="suspicious"
+                name="Suspicious Traffic"
+                stroke="#d48b75"
+                strokeWidth={3}
+                fill="url(#suspiciousGradient)"
+                animationDuration={500}
+                activeDot={{ r: 5 }}
+              />
+            </AreaChart>
+          </ResponsiveContainer>
+        )}
+      </section>
+
+      <div className="research-banner">
+        <ShieldCheck size={26} />
+
+        <div>
+          <strong>Controlled research environment.</strong>
+
+          <p>
+            This monitoring workspace replays existing
+            dataset labels. No live network capture is
+            performed.
+          </p>
+        </div>
       </div>
     </>
   );

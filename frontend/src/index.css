@@ -1,4 +1,6 @@
 
+@import url("https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap");
+
 * {
   margin: 0;
   padding: 0;
@@ -6,14 +8,14 @@
 }
 
 :root {
-  font-family: "Inter", "Segoe UI", Arial, sans-serif;
-  color: #f1f5f9;
-  background: #080e1a;
+  font-family: "Manrope", "Segoe UI", sans-serif;
+  color: #28243e;
+  background: #f7f7fb;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  color-scheme: dark;
+  color-scheme: light;
 }
 
 body {
@@ -27,36 +29,41 @@ body {
   min-height: 100vh;
 }
 
-button {
+button,
+input,
+select {
   font-family: inherit;
-  font-size: 14px;
+}
+
+button {
+  cursor: pointer;
 }
 
 button:focus-visible,
 a:focus-visible {
-  outline: 2px solid #22d3ee;
-  outline-offset: 3px;
+  outline: 2px solid #9b83df;
+  outline-offset: 4px;
 }
 
 ::selection {
-  background: #0891b2;
-  color: white;
+  background: #dfd5fa;
+  color: #3d2d60;
 }
 
 ::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+  width: 7px;
+  height: 7px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #080e1a;
+  background: transparent;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #334155;
-  border-radius: 10px;
+  background: #d4cce6;
+  border-radius: 20px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #475569;
+  background: #b7a9d3;
 }

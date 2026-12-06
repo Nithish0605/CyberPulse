@@ -1,4 +1,4 @@
-
+import { API_BASE_URL } from "./config";
 import { useEffect, useState } from "react";
 import axios from "axios";
 
@@ -33,7 +33,7 @@ export default function TrafficMonitor() {
 
   useEffect(() => {
     axios
-      .get("http://127.0.0.1:8000/api/traffic-monitor")
+      .get(`${API_BASE_URL}/api/traffic-monitor`)
       .then((response) => {
         setBatches(response.data.batches);
       })

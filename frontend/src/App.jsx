@@ -1,4 +1,4 @@
-
+import { API_BASE_URL } from "./config";
 import { useEffect, useState } from "react";
 import axios from "axios";
 import {
@@ -35,7 +35,7 @@ import TrafficMonitor from "./TrafficMonitor";
 import SecurityAnalytics from "./SecurityAnalytics";
 import "./App.css";
 
-const API = "http://127.0.0.1:8000";
+const API = API_BASE_URL;;
 
 const navigation = [
   { name: "Overview", icon: LayoutDashboard },
